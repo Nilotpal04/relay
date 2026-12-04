@@ -1,4 +1,5 @@
-from pydantic import BaseModel, EmailStr, Field
+from uuid import UUID
+from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
 class RegisterRequest(BaseModel):
     email: EmailStr
@@ -19,9 +20,13 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 class UserResponse(BaseModel):
-    id: str
+    id: UUID          
+    name: str
+    username: str
     email: EmailStr
     is_active: bool
+
+    model_config = ConfigDict(from_attributes=True)
 
 class AuthResponse(BaseModel):
     user: UserResponse
