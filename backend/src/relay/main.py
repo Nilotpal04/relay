@@ -7,7 +7,7 @@ from relay.api.endpoints import router as endpoints_router
 from relay.api.webhooks import router as webhooks_router
 from relay.api.requests import router as requests_router
 from relay.api.websocket import router as websocket_router
-from relay.api.websocket import router as auth_router
+from relay.api.auth import router as auth_router
 
 from relay.core.redis import create_redis_client
 from relay.realtime.subscriber import RedisEventSubscriber
