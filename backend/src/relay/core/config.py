@@ -21,6 +21,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    cookie_secure: bool = True
 
 @lru_cache
 def get_settings() -> Settings:
