@@ -1,11 +1,21 @@
+from datetime import datetime, timedelta, timezone
+
+from fastapi import HTTPException, status
 from sqlalchemy import select, or_
 from sqlalchemy.exc import IntegrityError
-from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from relay.models.user import User
-from relay.schemas.auth import RegisterRequest
-from relay.core.security import hash_password
+from relay.models.refresh_token import RefreshToken
+from relay.schemas.auth import RegisterRequest, LoginRequest
+from relay.core.security import hash_password, verify_password
+from relay.core.token import (
+    create_access_token,
+    create_refresh_token,
+    hash_refresh_token,
+)
+from relay.core.config import get_settings
+
 
 async def register_user_service(
         session: AsyncSession,
@@ -66,3 +76,64 @@ async def register_user_service(
         )
 
     return new_user
+
+
+async def login_user_service(
+    session: AsyncSession,
+    payload: LoginRequest,
+) -> tuple[User, str, str]:
+
+    identifier = payload.identifier.strip().lower()
+
+    result = await session.execute(
+        select(User).where(
+            or_(
+                User.email == identifier,
+                User.username == identifier,
+            )
+        )
+    )
+
+    users = result.scalars().all()
+
+    if len(users) != 1:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email/username or password",
+        )
+
+    user = users[0]
+
+    if not verify_password(payload.password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email/username or password",
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is inactive",
+        )
+
+    settings = get_settings()
+
+    access_token = create_access_token(user.id)
+    refresh_token = create_refresh_token()
+
+    refresh_token_record = RefreshToken(
+        user_id=user.id,
+        token_hash=hash_refresh_token(refresh_token),
+        expires_at=datetime.now(timezone.utc)
+        + timedelta(days=settings.refresh_token_expire_days),
+    )
+
+    session.add(refresh_token_record)
+
+    try:
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
+
+    return user, access_token, refresh_token
