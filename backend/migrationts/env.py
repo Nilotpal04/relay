@@ -30,6 +30,7 @@ from relay.db.base import Base
 from relay.models.endpoint  import Endpoint
 from relay.models.webhook_request import WebhookRequest
 from relay.models.user import User
+from relay.models.refresh_token import RefreshToken
 
 target_metadata = Base.metadata
 

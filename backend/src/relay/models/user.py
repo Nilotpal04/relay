@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from relay.models.endpoint import Endpoint
+    from relay.models.refresh_token import RefreshToken
 
 class User(Base):
     __tablename__ = "users"
@@ -77,3 +78,5 @@ class User(Base):
     endpoints: Mapped[list["Endpoint"]] = relationship(
         back_populates="user"
     )
+
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(back_populates="user", cascade="all, delete-orphan",)
