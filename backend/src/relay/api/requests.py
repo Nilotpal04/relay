@@ -4,7 +4,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from relay.db.session import get_db_session
-from relay.services.endpoint import get_endpoint_by_id
 from relay.services.request import (
     get_webhook_request,
     list_webhook_requests,
@@ -16,25 +15,24 @@ from relay.schemas.webhook_request import (
     WebhookRequestDetail,
 )
 
+from relay.models.user import User
+from relay.api.dependencies import get_current_user
+
 router = APIRouter(prefix="/requests", tags=["Requests"])
 
 @router.get ("/endpoints/{endpoint_id}/requests", response_model=list[WebhookRequestSummary])
 async def list_requests_route(
     endpoint_id: UUID,
     session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
-    endpoint = await get_endpoint_by_id(session, endpoint_id)
-    if endpoint is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Endpoint not found"
-        )
 
     return await list_webhook_requests(
         session=session,
         endpoint_id=endpoint_id,
+        current_user=current_user,
         limit=limit,
         offset=offset
     )
@@ -47,8 +45,9 @@ async def list_requests_route(
 async def get_request_route(
     request_id: UUID,
     session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
-    webhook_request = await get_webhook_request(session, request_id)
+    webhook_request = await get_webhook_request(session, request_id, current_user)
 
     if not webhook_request:
         raise HTTPException(
@@ -65,8 +64,9 @@ async def get_request_route(
 async def delete_request_route(
     request_id: UUID,
     session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
-    success = await delete_webhook_request(session, request_id)
+    success = await delete_webhook_request(session, request_id, current_user)
 
     if success is None:
         raise HTTPException(
@@ -83,15 +83,15 @@ async def delete_request_route(
 async def clear_requests_route(
     endpoint_id: UUID,
     session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ):
-    endpoint = await get_endpoint_by_id(session, endpoint_id)
-    if endpoint is None:
+    deleted_count = await clear_endpoint_requests(session, endpoint_id, current_user)
+
+    if deleted_count is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Endpoint not found",
         )
-
-    deleted_count = await clear_endpoint_requests(session, endpoint_id)
 
     return {
         "status": "success",

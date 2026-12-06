@@ -6,15 +6,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from relay.models.webhook_request import WebhookRequest
 
+from relay.models.endpoint import Endpoint
+from relay.models.user import User
+from relay.services.endpoint import get_endpoint_by_id
+
 async def list_webhook_requests(
         session: AsyncSession,
         endpoint_id: UUID,
+        current_user: User,
         limit: int = 20,
         offset: int = 0,
 ) -> list[WebhookRequest]:
     result = await session.execute(
         select(WebhookRequest)
-        .where(WebhookRequest.endpoint_id == endpoint_id)
+        .join(Endpoint, WebhookRequest.endpoint_id == Endpoint.id)
+        .where(
+            WebhookRequest.endpoint_id == endpoint_id,
+            Endpoint.user_id == current_user.id
+        )
         .order_by(WebhookRequest.received_at.desc())
         .limit(limit)
         .offset(offset)
@@ -25,9 +34,15 @@ async def list_webhook_requests(
 async def get_webhook_request(
         session: AsyncSession,
         request_id: UUID,
+        current_user: User,
 ) -> WebhookRequest | None :
     result = await session.execute(
-        select(WebhookRequest).where(WebhookRequest.id == request_id)
+        select(WebhookRequest)
+        .join(Endpoint, WebhookRequest.endpoint_id == Endpoint.id)
+        .where(
+            WebhookRequest.id == request_id,
+            Endpoint.user_id == current_user.id
+        )
     )
 
     return result.scalar_one_or_none()
@@ -35,8 +50,9 @@ async def get_webhook_request(
 async def delete_webhook_request(
         session: AsyncSession,
         request_id: UUID,
+        current_user: User,
 ) -> bool | None:
-    request = await get_webhook_request(session, request_id)
+    request = await get_webhook_request(session, request_id, current_user)
 
     if request is None:
         return None
@@ -49,7 +65,12 @@ async def delete_webhook_request(
 async def clear_endpoint_requests(
         session: AsyncSession,
         endpoint_id: UUID,
-) -> int:
+        current_user: User,
+) -> int | None:
+    endpoint = await get_endpoint_by_id(session, endpoint_id, current_user)
+    if endpoint is None:
+     return None
+    
     result = await session.execute(
         delete(WebhookRequest).where(WebhookRequest.endpoint_id == endpoint_id)
     )
