@@ -9,6 +9,9 @@ from relay.db.session import get_db_session
 from relay.models.user import User
 from relay.core.token import decode_token
 
+from fastapi import Request
+from redis.asyncio import Redis
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 async def get_current_user(
@@ -46,3 +49,6 @@ async def get_current_user(
         )
 
     return user
+
+def get_redis(request: Request) -> Redis:
+    return request.app.state.redis
