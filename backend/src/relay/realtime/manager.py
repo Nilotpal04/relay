@@ -6,8 +6,7 @@ class ConnectionManager:
     def __init__(self):
         self.active_connections: dict[UUID, list[WebSocket]] = {}
 
-    async def connect(self, websocket: WebSocket, endpoint_id: UUID):
-        await websocket.accept()
+    def connect(self, websocket: WebSocket, endpoint_id: UUID):
         self.active_connections.setdefault(endpoint_id, []).append(websocket)
 
     def disconnect(self, websocket: WebSocket, endpoint_id: UUID):

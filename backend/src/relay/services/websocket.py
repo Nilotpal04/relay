@@ -35,3 +35,14 @@ async def create_websocket_ticket(
     )
 
     return ticket
+
+async def consume_websocket_ticket(
+    redis: Redis,
+    ticket: str,
+) -> dict[str, str] | None:
+    ticket_data_json = await redis.getdel(f"ws_ticket:{ticket}")
+
+    if ticket_data_json is None:
+        return None
+
+    return json.loads(ticket_data_json)
