@@ -14,6 +14,12 @@ from relay.schemas.auth import (
 from relay.services.auth import register_user_service, login_user_service
 from relay.core.config import get_settings
 
+from redis.asyncio import Redis
+from relay.api.dependencies import get_current_user, get_redis
+from relay.services.websocket import create_websocket_ticket
+from relay.schemas.auth import WebSocketTicketResponse
+from relay.models.user import User
+
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post(
@@ -62,3 +68,24 @@ async def login_route(
             access_token=access_token,
         ),
     )
+
+@router.post(
+    "/ws-ticket",
+    response_model=WebSocketTicketResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def issue_websocket_ticket(
+    endpoint_id: UUID,
+    session: AsyncSession = Depends(get_db_session),
+    redis: Redis = Depends(get_redis),
+    current_user: User = Depends(get_current_user)
+) -> WebSocketTicketResponse:
+
+    ticket = await create_websocket_ticket(
+        session=session,
+        redis=redis,
+        endpoint_id=endpoint_id,
+        current_user=current_user,
+    )
+
+    return WebSocketTicketResponse(ticket=ticket)

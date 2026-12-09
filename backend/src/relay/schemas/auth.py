@@ -20,7 +20,7 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 class UserResponse(BaseModel):
-    id: UUID          
+    id: UUID
     name: str
     username: str
     email: EmailStr
@@ -31,3 +31,7 @@ class UserResponse(BaseModel):
 class AuthResponse(BaseModel):
     user: UserResponse
     tokens: TokenResponse
+
+class WebSocketTicketResponse(BaseModel):
+    ticket: str
+    expires_in: int = 60
