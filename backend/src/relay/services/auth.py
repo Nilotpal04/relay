@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import select, or_
+from sqlalchemy import select, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -137,3 +137,86 @@ async def login_user_service(
         raise
 
     return user, access_token, refresh_token
+
+async def refresh_user_session(
+        session: AsyncSession,
+        refresh_token: str,
+) -> tuple[User, str, str]:
+
+    hashed_token = hash_refresh_token(refresh_token)
+
+    result = await session.execute(
+        select(RefreshToken).where(RefreshToken.token_hash == hashed_token)
+        .with_for_update()
+    )
+
+    db_token = result.scalar_one_or_none()
+
+    if db_token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid refresh token"
+        )
+
+    if db_token.revoked_at is not None:
+        revoke = (
+            update(RefreshToken)
+            .where(
+                RefreshToken.user_id == db_token.user_id,
+                RefreshToken.revoked_at.is_(None)
+            )
+            .values(revoked_at=datetime.now(timezone.utc))
+        )
+        await session.execute(revoke)
+        await session.commit()
+
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token reuse detected. All sessions revoked. Please log in again."
+        )
+
+    if db_token.expires_at <= datetime.now(timezone.utc):
+
+        db_token.revoked_at = datetime.now(timezone.utc)
+        await session.commit()
+
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token expired"
+        )
+
+    user_result = await session.execute(
+         select(User).where(User.id == db_token.user_id) )
+    user = user_result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found"
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account is inactive"
+        )
+    try:
+
+        db_token.revoked_at = datetime.now(timezone.utc)
+
+        settings = get_settings()
+        new_access_token = create_access_token(user.id)
+        new_refresh_token = create_refresh_token()
+
+        new_db_token = RefreshToken(
+            user_id= user.id,
+            token_hash=hash_refresh_token(new_refresh_token),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)
+        )
+        session.add(new_db_token)
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
+
+    return user, new_access_token, new_refresh_token
