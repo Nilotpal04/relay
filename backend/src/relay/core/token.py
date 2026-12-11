@@ -29,11 +29,11 @@ def create_access_token(user_id: str | UUID) -> str:
 
     return token
 
-def hash_refresh_token(token: str) -> str:
+def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
-def create_refresh_token() -> str:
-    return secrets.token_urlsafe(64)
+def create_opaque_token(nbytes: int = 64) -> str:
+    return secrets.token_urlsafe(nbytes)
 
 def decode_token(token: str, expected_type: str) -> dict:
     settings = get_settings()

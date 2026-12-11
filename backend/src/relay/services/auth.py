@@ -11,8 +11,8 @@ from relay.schemas.auth import RegisterRequest, LoginRequest
 from relay.core.security import hash_password, verify_password
 from relay.core.token import (
     create_access_token,
-    create_refresh_token,
-    hash_refresh_token,
+    create_opaque_token,
+    hash_token,
 )
 from relay.core.config import get_settings
 
@@ -119,11 +119,11 @@ async def login_user_service(
     settings = get_settings()
 
     access_token = create_access_token(user.id)
-    refresh_token = create_refresh_token()
+    refresh_token = create_opaque_token()
 
     refresh_token_record = RefreshToken(
         user_id=user.id,
-        token_hash=hash_refresh_token(refresh_token),
+        token_hash=hash_token(refresh_token),
         expires_at=datetime.now(timezone.utc)
         + timedelta(days=settings.refresh_token_expire_days),
     )
@@ -143,7 +143,7 @@ async def refresh_user_session(
         refresh_token: str,
 ) -> tuple[User, str, str]:
 
-    hashed_token = hash_refresh_token(refresh_token)
+    hashed_token = hash_token(refresh_token)
 
     result = await session.execute(
         select(RefreshToken).where(RefreshToken.token_hash == hashed_token)
@@ -206,11 +206,11 @@ async def refresh_user_session(
 
         settings = get_settings()
         new_access_token = create_access_token(user.id)
-        new_refresh_token = create_refresh_token()
+        new_refresh_token = create_opaque_token()
 
         new_db_token = RefreshToken(
             user_id= user.id,
-            token_hash=hash_refresh_token(new_refresh_token),
+            token_hash=hash_token(new_refresh_token),
             expires_at=datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)
         )
         session.add(new_db_token)
@@ -226,7 +226,7 @@ async def logout_user_service(
         refresh_token: str,
 ) -> None:
 
-    hashed_token = hash_refresh_token(refresh_token)
+    hashed_token = hash_token(refresh_token)
 
     result = await session.execute(select(RefreshToken).where(RefreshToken.token_hash == hashed_token))
     db_token = result.scalar_one_or_none()
