@@ -17,11 +17,14 @@ from relay.core.token import (
 from relay.core.config import get_settings
 
 from relay.services.email_verification import create_email_verification_token
+from relay.services.mailer import send_verification_email
+import logging
+logger = logging.getLogger(__name__)
 
 async def register_user_service(
         session: AsyncSession,
         payload: RegisterRequest
-) -> tuple[User, str]:
+) -> User:
     normalize_email = payload.email.lower()
     normalize_username = payload.username.lower()
 
@@ -78,10 +81,21 @@ async def register_user_service(
 
     verification_token = await create_email_verification_token(
         session,
-        new_user
+        new_user,
     )
 
-    return new_user, verification_token
+    try:
+        await send_verification_email(
+            email=new_user.email,
+            token=verification_token,
+        )
+    except Exception:
+        logger.exception(
+            "Registration succeeded, but verification email delivery failed for user %s",
+            new_user.id,
+        )
+
+    return new_user
 
 
 async def login_user_service(
