@@ -220,3 +220,17 @@ async def refresh_user_session(
         raise
 
     return user, new_access_token, new_refresh_token
+
+async def logout_user_service(
+        session: AsyncSession,
+        refresh_token: str,
+) -> None:
+
+    hashed_token = hash_refresh_token(refresh_token)
+
+    result = await session.execute(select(RefreshToken).where(RefreshToken.token_hash == hashed_token))
+    db_token = result.scalar_one_or_none()
+
+    if db_token and db_token.revoked_at is None:
+        db_token.revoked_at = datetime.now(timezone.utc)
+    await session.commit()
