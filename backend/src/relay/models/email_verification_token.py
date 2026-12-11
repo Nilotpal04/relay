@@ -50,4 +50,9 @@ class EmailVerificationToken(Base):
         nullable=True,
     )
 
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
     user: Mapped["User"] = relationship(back_populates="email_verification_tokens")
