@@ -1,6 +1,7 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends, status, HTTPException, Response
+from fastapi import APIRouter, Depends, status, HTTPException, Response, Cookie
 from sqlalchemy.ext.asyncio import AsyncSession
+from relay.services.auth import refresh_user_session
 
 from relay.db.session import get_db_session
 from relay.schemas.auth import (
@@ -89,3 +90,44 @@ async def issue_websocket_ticket(
     )
 
     return WebSocketTicketResponse(ticket=ticket)
+
+@router.post(
+    "/refresh",
+    response_model=AuthResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def refresh_route(
+    response: Response,
+    refresh_token: str | None = Cookie(default=None),
+    session: AsyncSession = Depends(get_db_session),
+) -> AuthResponse:
+
+    if not refresh_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token missing",
+        )
+
+    user, new_access_token, new_refresh_token = await refresh_user_session(
+        session,
+        refresh_token
+    )
+
+    settings = get_settings()
+
+    response.set_cookie(
+        key="refresh_token",
+        value=new_refresh_token,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        max_age=settings.refresh_token_expire_days * 24 * 60 * 60,
+        path="/api/auth",
+    )
+
+    return AuthResponse(
+        user=UserResponse.model_validate(user),
+        tokens=TokenResponse(
+            access_token=new_access_token,
+        ),
+    )
