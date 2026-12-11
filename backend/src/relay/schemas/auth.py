@@ -35,3 +35,6 @@ class AuthResponse(BaseModel):
 class WebSocketTicketResponse(BaseModel):
     ticket: str
     expires_in: int = 60
+
+class VerifyEmailRequest(BaseModel):
+    token: str

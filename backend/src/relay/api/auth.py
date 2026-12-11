@@ -9,7 +9,8 @@ from relay.schemas.auth import (
     LoginRequest,
     UserResponse,
     AuthResponse,
-    TokenResponse
+    TokenResponse,
+    VerifyEmailRequest,
 )
 
 from relay.services.auth import (
@@ -18,7 +19,7 @@ from relay.services.auth import (
     login_user_service,
     logout_user_service
 )
-
+from relay.services.email_verification import verify_email_token
 from relay.core.config import get_settings
 
 from redis.asyncio import Redis
@@ -172,3 +173,15 @@ async def get_me(
 ) -> UserResponse:
 
     return UserResponse.model_validate(current_user)
+
+@router.post(
+    "/verify-email",
+    status_code=status.HTTP_200_OK,
+)
+async def verify_email_route(
+    payload:  VerifyEmailRequest,
+    session: AsyncSession = Depends(get_db_session),
+):
+    user = await verify_email_token(session, payload.token)
+
+    return {"message": "Email verified successfully", "email": user.email}
