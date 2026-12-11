@@ -12,7 +12,13 @@ from relay.schemas.auth import (
     TokenResponse
 )
 
-from relay.services.auth import register_user_service, login_user_service
+from relay.services.auth import (
+    refresh_user_session,
+    register_user_service,
+    login_user_service,
+    logout_user_service
+)
+
 from relay.core.config import get_settings
 
 from redis.asyncio import Redis
@@ -131,3 +137,27 @@ async def refresh_route(
             access_token=new_access_token,
         ),
     )
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def logout_route(
+    response: Response,
+    refresh_token: str | None = Cookie(default=None),
+    session: AsyncSession = Depends(get_db_session),
+):
+    if refresh_token:
+        await logout_user_service(session, refresh_token)
+
+    settings = get_settings()
+
+    response.delete_cookie(
+        key="refresh_token",
+        path="/api/auth",
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax"
+    )
+
+    return None
