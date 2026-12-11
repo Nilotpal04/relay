@@ -16,11 +16,12 @@ from relay.core.token import (
 )
 from relay.core.config import get_settings
 
+from relay.services.email_verification import create_email_verification_token
 
 async def register_user_service(
         session: AsyncSession,
         payload: RegisterRequest
-) -> User:
+) -> tuple[User, str]:
     normalize_email = payload.email.lower()
     normalize_username = payload.username.lower()
 
@@ -75,7 +76,12 @@ async def register_user_service(
             detail="Email or username already exists"
         )
 
-    return new_user
+    verification_token = await create_email_verification_token(
+        session,
+        new_user
+    )
+
+    return new_user, verification_token
 
 
 async def login_user_service(

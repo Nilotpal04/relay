@@ -39,7 +39,7 @@ async def register_route(
     payload: RegisterRequest,
     session: AsyncSession = Depends(get_db_session),
 ) -> UserResponse:
-    user = await register_user_service(session, payload)
+    user, _ = await register_user_service(session, payload)
     return UserResponse.model_validate(user)
 
 @router.post(
