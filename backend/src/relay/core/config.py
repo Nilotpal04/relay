@@ -23,6 +23,15 @@ class Settings(BaseSettings):
 
     cookie_secure: bool = True
 
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str = "noreply@relay.local"
+    smtp_from_name: str = "Relay"
+
+    frontend_url: str = "http://localhost:5173"
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
