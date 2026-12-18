@@ -9,6 +9,7 @@ from relay.api.webhooks import router as webhooks_router
 from relay.api.requests import router as requests_router
 from relay.api.websocket import router as websocket_router
 from relay.api.auth import router as auth_router
+from relay.api.users import router as users_router
 
 from relay.core.redis import create_redis_client
 from relay.realtime.subscriber import RedisEventSubscriber
@@ -60,6 +61,7 @@ app.include_router(webhooks_router, prefix="/api")
 app.include_router(requests_router, prefix="/api")
 app.include_router(websocket_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
+app.include_router(users_router, prefix="/api")
 
 @app.get("/health")
 async def health_check():
