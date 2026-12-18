@@ -2,6 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
+from relay.core.exceptions import register_exception_handlers
 
 from relay.api.endpoints import router as endpoints_router
 from relay.api.webhooks import router as webhooks_router
@@ -49,8 +50,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Relay API",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
+
+register_exception_handlers(app)
 
 app.include_router(endpoints_router, prefix="/api")
 app.include_router(webhooks_router, prefix="/api")
