@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select, delete, or_, cast, Text
+from sqlalchemy import select, delete, or_, cast, Text, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from relay.models.webhook_request import WebhookRequest
