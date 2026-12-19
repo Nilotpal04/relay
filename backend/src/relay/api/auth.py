@@ -28,6 +28,8 @@ from relay.services.websocket import create_websocket_ticket
 from relay.schemas.auth import WebSocketTicketResponse
 from relay.models.user import User
 
+from relay.core.rate_limiter import rate_limit
+
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post(
@@ -38,6 +40,9 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 async def register_route(
     payload: RegisterRequest,
     session: AsyncSession = Depends(get_db_session),
+    _: None = Depends(
+        rate_limit(5, 3600, "register")
+    ),
 ) -> UserResponse:
     user = await register_user_service(session, payload)
     return UserResponse.model_validate(user)
@@ -50,7 +55,10 @@ async def register_route(
 async def login_route(
     payload: LoginRequest,
     response: Response,
-    session: AsyncSession = Depends(get_db_session)
+    session: AsyncSession = Depends(get_db_session),
+    _: None = Depends(
+        rate_limit(5, 60, "login")
+    ),
 ) -> AuthResponse:
 
     user, access_token, refresh_token = await login_user_service(
@@ -107,6 +115,9 @@ async def refresh_route(
     response: Response,
     refresh_token: str | None = Cookie(default=None),
     session: AsyncSession = Depends(get_db_session),
+    _: None = Depends(
+        rate_limit(10, 60, "refresh")
+    ),
 ) -> AuthResponse:
 
     if not refresh_token:
@@ -181,6 +192,9 @@ async def get_me(
 async def verify_email_route(
     payload:  VerifyEmailRequest,
     session: AsyncSession = Depends(get_db_session),
+    _: None = Depends(
+        rate_limit(5, 600, "verify_email")
+    ),
 ):
     user = await verify_email_token(session, payload.token)
 
