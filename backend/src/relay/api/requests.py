@@ -7,8 +7,8 @@ from relay.db.session import get_db_session
 from relay.services.request import (
     get_webhook_request,
     list_webhook_requests,
-    delete_webhook_request,
     clear_endpoint_requests,
+    delete_webhook_request,
 )
 from relay.schemas.webhook_request import (
     WebhookRequestSummary,
@@ -20,23 +20,28 @@ from relay.api.dependencies import get_current_user
 
 router = APIRouter(prefix="/requests", tags=["Requests"])
 
-@router.get ("/endpoints/{endpoint_id}/requests", response_model=list[WebhookRequestSummary])
+@router.get(
+    "/endpoints/{endpoint_id}/requests",
+    response_model=list[WebhookRequestSummary],
+)
 async def list_requests_route(
     endpoint_id: UUID,
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    method: str | None = Query(default=None, min_length=1, max_length=10),
+    search: str | None = Query(default=None, min_length=1, max_length=200),
 ):
-
     return await list_webhook_requests(
         session=session,
         endpoint_id=endpoint_id,
         current_user=current_user,
         limit=limit,
-        offset=offset
+        offset=offset,
+        method=method,
+        search=search,
     )
-
 
 @router.get(
     "/{request_id}",
