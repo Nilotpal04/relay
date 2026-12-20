@@ -20,9 +20,9 @@ services:
   redis:
     image: redis:7-alpine
     container_name: relay-redis
+    restart: unless-stopped
     ports:
       - "127.0.0.1:6379:6379"
-    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -34,8 +34,32 @@ services:
     container_name: relay-mailpit
     restart: unless-stopped
     ports:
-    - "127.0.0.1:1025:1025"
-    - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: relay-backend
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://relay:${POSTGRES_PASSWORD}@postgres:5432/relay
+      REDIS_URL: redis://redis:6379/0
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
 
 volumes:
   relay_postgres_data:
+
