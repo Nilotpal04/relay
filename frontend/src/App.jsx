@@ -1,10 +1,11 @@
-import DashboardLayout from "@/components/layout/AppLayout"
+import AppLayout from "@/components/layout/AppLayout"
+import DashboardPage from "@/features/dashboard/DashboardPage"
 
 function App() {
   return (
-    <DashboardLayout>
-      <h1 className="text-2xl font-bold">Welcome to Relay!</h1>
-    </DashboardLayout>
+    <AppLayout title="Overview">
+      <DashboardPage />
+    </AppLayout>
   )
 }
 
