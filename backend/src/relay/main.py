@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from relay.core.exceptions import register_exception_handlers
 
+from fastapi.middleware.cors import CORSMiddleware
+
 from relay.api.endpoints import router as endpoints_router
 from relay.api.webhooks import router as webhooks_router
 from relay.api.requests import router as requests_router
@@ -52,6 +54,17 @@ app = FastAPI(
     title="Relay API",
     version="1.0.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 register_exception_handlers(app)
