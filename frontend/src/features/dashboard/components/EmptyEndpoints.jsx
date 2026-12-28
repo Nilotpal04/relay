@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 
-export default function EmptyEndpointsCard() {
+export default function EmptyEndpointsCard({ onCreateClick }) {
     return (
         <Card className="w-full rounded-2xl">
             <CardHeader className="pb-2">
@@ -32,6 +32,7 @@ export default function EmptyEndpointsCard() {
                 </p>
 
                 <Button
+                    onClick={onCreateClick}
                     variant="outline"
                     size="lg"
                     className="mt-5 h-11 rounded-xl border-2 px-6 text-base font-semibold shadow-sm gap-2 hover:bg-muted">
