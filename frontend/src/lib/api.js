@@ -1,5 +1,8 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
 
+let getAccessToken = () => null
+export function setAccessTokenGetter(fn) { getAccessToken = fn }
+
 if (!API_BASE_URL) {
   throw new Error("VITE_API_BASE_URL is not configured.")
 }
@@ -44,6 +47,11 @@ async function request(path, options = {}) {
     }
 
     return null
+  }
+
+  const token = getAccessToken()
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`)
   }
 
   const contentType = response.headers.get("content-type")
