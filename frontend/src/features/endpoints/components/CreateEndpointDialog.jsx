@@ -83,7 +83,7 @@ export default function CreateEndpointModal({ open, onOpenChange, onCreated }) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="rounded-2xl p-6 sm:max-w-md"
+        className="overflow-hidden rounded-2xl p-6 sm:max-w-3xl"
         onInteractOutside={(e) => isSubmitting && e.preventDefault()}
         onEscapeKeyDown={(e) => isSubmitting && e.preventDefault()}
       >
@@ -149,7 +149,7 @@ export default function CreateEndpointModal({ open, onOpenChange, onCreated }) {
           <div className="space-y-5">
             <DialogHeader className="space-y-1 text-left">
               <DialogTitle className="flex items-center gap-2 text-xl font-bold">
-                <CircleCheck className="h-5 w-5" />
+                <CircleCheck className="h-5 w-5 shrink-0" />
                 Endpoint created
               </DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">
@@ -168,8 +168,8 @@ export default function CreateEndpointModal({ open, onOpenChange, onCreated }) {
               <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Your webhook URL
               </span>
-              <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
-                <code className="flex-1 truncate font-mono text-sm">
+              <div className="flex items-center gap-2 overflow-hidden rounded-lg border bg-muted/40 px-3 py-2">
+                <code className="min-w-0 flex-1 truncate font-mono text-sm">
                   {webhookUrl}
                 </code>
                 <Button
@@ -201,7 +201,7 @@ export default function CreateEndpointModal({ open, onOpenChange, onCreated }) {
               </ol>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="mt-2 flex w-full items-center justify-end gap-2 border-0 bg-transparent p-0">
               <Button onClick={() => handleOpenChange(false)}>Done</Button>
             </DialogFooter>
           </div>

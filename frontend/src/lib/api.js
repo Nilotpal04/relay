@@ -31,6 +31,11 @@ async function request(path, options = {}) {
 
   headers.set("Accept", "application/json")
 
+  const token = localStorage.getItem("access_token")
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`)
+  }
+
   const response = await fetch(
     `${API_BASE_URL}${path}`,
     {
@@ -47,11 +52,6 @@ async function request(path, options = {}) {
     }
 
     return null
-  }
-
-  const token = getAccessToken()
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`)
   }
 
   const contentType = response.headers.get("content-type")
