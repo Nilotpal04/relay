@@ -6,7 +6,9 @@ import CreateEndpointModal from "@/features/endpoints/components/CreateEndpointD
 
 export default function DashboardPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [endpoints, setEndpoints] = useState([])
+  const [endpoints, setEndpoints] = useState([
+    { id: "preview", name: "preview", token: "preview"},
+  ])
 
   function handleCreated(newEndpoint) {
     setEndpoints((prev) => [...prev, newEndpoint])
