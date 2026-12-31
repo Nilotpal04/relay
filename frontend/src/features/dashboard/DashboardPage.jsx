@@ -1,33 +1,35 @@
 import { useState } from "react"
 
-import WelcomeSection from "./components/WelcomeSection"
-import EmptyEndpointsCard from "./components/EmptyEndpoints"
-import GetStartedCard from "./components/GettingStarted"
-import CreateEndpointModal from "../endpoints/components/CreateEndpointDialog"
+import EmptyDashboard from "./components/EmptyDashboard"
+import OverviewPage from "./components/overview/OverviewPage"
+import CreateEndpointModal from "@/features/endpoints/components/CreateEndpointDialog"
 
 export default function DashboardPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [endpoints, setEndpoints] = useState([])
+
+  function handleCreated(newEndpoint) {
+    setEndpoints((prev) => [...prev, newEndpoint])
+  }
 
   return (
-    <div className="space-y-6">
-      <WelcomeSection />
-      <EmptyEndpointsCard onCreateClick={() => setIsModalOpen(true)}/>
-      <GetStartedCard />
+    <>
+      {endpoints.length === 0 ? (
+        <EmptyDashboard
+          onCreateClick={() => setIsModalOpen(true)}
+        />
+      ) : (
+        <OverviewPage
+          endpoints={endpoints}
+          onCreateClick={() => setIsModalOpen(true)}
+        />
+      )}
 
-      <p className="px-1 pt-6 text-sm text-muted-foreground">
-        Need help?{" "}
-        <a href="/docs" className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
-          Read the quickstart guide
-        </a>{" "}
-        ·{" "}
-        <a href="/api-reference" className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
-          Explore the API reference
-        </a>
-      </p>
       <CreateEndpointModal
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
+        onCreated={handleCreated}
       />
-    </div>
+    </>
   )
 }
