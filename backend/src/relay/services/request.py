@@ -8,6 +8,7 @@ from relay.models.webhook_request import WebhookRequest
 from relay.models.endpoint import Endpoint
 from relay.models.user import User
 from relay.services.endpoint import get_endpoint_by_id
+from relay.schemas.webhook_request import WorkspaceRequestSummary
 
 async def get_webhook_request(
     session: AsyncSession,
@@ -125,3 +126,57 @@ async def delete_webhook_request(
     await session.commit()
 
     return True
+
+async def list_workspace_requests(
+    session: AsyncSession,
+    current_user: User,
+    limit: int = 10,
+    offset: int = 0,
+    method: str | None = None,
+    search: str | None = None,
+) -> list[WorkspaceRequestSummary]:
+    stmt = (
+        select(
+            WebhookRequest.id,
+            WebhookRequest.endpoint_id,
+            Endpoint.name.label("endpoint_name"),
+            WebhookRequest.method,
+            WebhookRequest.content_type,
+            WebhookRequest.source_ip,
+            WebhookRequest.received_at,
+        )
+        .join(Endpoint, WebhookRequest.endpoint_id == Endpoint.id)
+        .where(Endpoint.user_id == current_user.id)
+        .order_by(WebhookRequest.received_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+
+    if method is not None:
+        stmt = stmt.where(WebhookRequest.method == method.upper())
+
+    if search:
+        pattern = f"%{search}%"
+        stmt = stmt.where(
+            or_(
+                Endpoint.name.ilike(pattern),
+                WebhookRequest.content_type.ilike(pattern),
+                WebhookRequest.source_ip.ilike(pattern),
+            )
+        )
+
+    result = await session.execute(stmt)
+    rows = result.all()
+
+    return [
+        WorkspaceRequestSummary(
+            id=row.id,
+            endpoint_id=row.endpoint_id,
+            endpoint_name=row.endpoint_name,
+            method=row.method,
+            content_type=row.content_type,
+            source_ip=row.source_ip,
+            received_at=row.received_at,
+        )
+        for row in rows
+    ]
