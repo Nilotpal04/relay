@@ -147,7 +147,10 @@ async def list_workspace_requests(
         )
         .join(Endpoint, WebhookRequest.endpoint_id == Endpoint.id)
         .where(Endpoint.user_id == current_user.id)
-        .order_by(WebhookRequest.received_at.desc())
+        .order_by(
+            WebhookRequest.received_at.desc(),
+            WebhookRequest.id.desc(),
+        )
         .limit(limit)
         .offset(offset)
     )
@@ -155,8 +158,8 @@ async def list_workspace_requests(
     if method is not None:
         stmt = stmt.where(WebhookRequest.method == method.upper())
 
-    if search:
-        pattern = f"%{search}%"
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
         stmt = stmt.where(
             or_(
                 Endpoint.name.ilike(pattern),
