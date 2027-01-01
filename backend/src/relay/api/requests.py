@@ -9,10 +9,12 @@ from relay.services.request import (
     list_webhook_requests,
     clear_endpoint_requests,
     delete_webhook_request,
+    list_workspace_requests
 )
 from relay.schemas.webhook_request import (
     WebhookRequestSummary,
     WebhookRequestDetail,
+    WorkspaceRequestSummary
 )
 
 from relay.models.user import User
@@ -102,3 +104,21 @@ async def clear_requests_route(
         "status": "success",
         "deleted_count": deleted_count
     }
+
+@router.get("", response_model=list[WorkspaceRequestSummary])
+async def list_workspace_requests_route(
+    limit: int = Query(default=10, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    method: str | None = Query(default=None, min_length=1, max_length=10),
+    search: str | None = Query(default=None, min_length=1, max_length=200),
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> list[WorkspaceRequestSummary]:
+    return await list_workspace_requests(
+        session=session,
+        current_user=current_user,
+        limit=limit,
+        offset=offset,
+        method=method,
+        search=search,
+    )
