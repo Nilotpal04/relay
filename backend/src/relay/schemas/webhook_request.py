@@ -54,3 +54,13 @@ class WebhookRequestDetail(BaseModel):
 
         return data
 
+class WorkspaceRequestSummary(BaseModel):
+    id: UUID
+    endpoint_id: UUID
+    endpoint_name: str
+    method: str
+    content_type: str | None
+    source_ip: str | None
+    received_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
